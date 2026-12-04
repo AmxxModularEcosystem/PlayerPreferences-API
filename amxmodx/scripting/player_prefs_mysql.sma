@@ -25,17 +25,25 @@ new g_szQuery[MAX_QUERY_LENGTH];
 
 public plugin_init()
 {
-  register_plugin("Player Prefs — MySQL Provider", "1.0.0", "ufame");
+  register_plugin("Player Prefs — MySQL Provider", "1.0.1", "ufame");
 }
 
 public pp_provider_connect()
 {
-  ReadCredentials();
+  if (!ReadCredentials())
+  {
+    pp_provider_ready(false);
+    return;
+  }
+
   Connect();
 }
 
 public pp_provider_load_keys()
 {
+  if (g_hSqlTuple == Empty_Handle)
+    return;
+
   formatex(g_szQuery, charsmax(g_szQuery),
     "SELECT `key`, `default_value` \
     FROM `pp_keys`;"
@@ -46,6 +54,9 @@ public pp_provider_load_keys()
 
 public pp_provider_load_player(const playerIndex, const authId[])
 {
+  if (g_hSqlTuple == Empty_Handle)
+    return;
+
   formatex(g_szQuery, charsmax(g_szQuery),
     "SELECT `id` \
     FROM `pp_players` \
@@ -62,6 +73,9 @@ public pp_provider_load_player(const playerIndex, const authId[])
 
 public pp_provider_save_pref(const playerIndex, const authId[], const key[], const value[])
 {
+  if (g_hSqlTuple == Empty_Handle)
+    return;
+
   formatex(g_szQuery, charsmax(g_szQuery),
     "INSERT IGNORE INTO `pp_keys` (`key`, `default_value`) VALUES ('%s', ''); \
     INSERT INTO `pp_preferences` (`player_id`, `key_id`, `value`) \
@@ -85,6 +99,9 @@ public pp_provider_save_pref(const playerIndex, const authId[], const key[], con
 
 public pp_provider_register_key(const key[], const defaultValue[])
 {
+  if (g_hSqlTuple == Empty_Handle)
+    return;
+
   formatex(g_szQuery, charsmax(g_szQuery),
     "INSERT INTO `pp_keys` (`key`, `default_value`) VALUES ('%s', '%s') \
     ON DUPLICATE KEY UPDATE `default_value` = VALUES(`default_value`);",
@@ -247,11 +264,11 @@ LogQueryError(Handle: query, const errorMessage[], errorCode, Float: queueTime)
   log_amx("[PP MySQL] Query: %s", g_szQuery);
 }
 
-ReadCredentials() {
+bool: ReadCredentials() {
   if (!file_exists(CONFIG_FILE))
   {
-    abort(AMX_ERR_GENERAL, "[PP MySQL] Config file no found: %s", CONFIG_FILE);
-    return;
+    log_amx("[PP MySQL] Config file not found: %s", CONFIG_FILE);
+    return false;
   }
 
   new JSON: config = json_parse(CONFIG_FILE, .is_file = true);
@@ -261,8 +278,8 @@ ReadCredentials() {
     if (config != Invalid_JSON)
       json_free(config);
 
-    abort(AMX_ERR_GENERAL, "[PP MySQL] JSON read error: %s", CONFIG_FILE);
-    return;
+    log_amx("[PP MySQL] JSON read error: %s", CONFIG_FILE);
+    return false;
   }
 
   json_object_get_string(config, "host", g_szSqlHost,     charsmax(g_szSqlHost));
@@ -271,6 +288,8 @@ ReadCredentials() {
   json_object_get_string(config, "db",   g_szSqlDatabase, charsmax(g_szSqlDatabase));
 
   json_free(config);
+
+  return true;
 }
 
 Connect()
