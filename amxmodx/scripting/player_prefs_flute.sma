@@ -35,7 +35,7 @@ new bool: g_bDebugMode;
 
 public plugin_init()
 {
-  register_plugin("Player Prefs — Flute REST Provider", "1.0.1", "ufame");
+  register_plugin("Player Prefs — Flute REST Provider", "1.0.2", "ufame");
 
   g_bDebugMode = bool: (plugin_flags() & AMX_FLAG_DEBUG);
 }
@@ -324,7 +324,7 @@ bool: ReadConfig()
 {
   if (!file_exists(CONFIG_FILE))
   {
-    log_error(AMX_ERR_NATIVE, "[PP Flute] Config file not found: %s", CONFIG_FILE);
+    log_amx("[PP Flute] Config file not found: %s", CONFIG_FILE);
     return false;
   }
 
